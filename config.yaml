@@ -1,8 +1,8 @@
 # Network reconstruction pipeline configuration
 # Override any value on the command line: snakemake --config key=value
 
-# Python executable (path to venv python)
-python: .venv/bin/python
+# Python command
+python: uv run python
 
 # Input/output directories
 data_raw_dir: data-raw
@@ -19,6 +19,12 @@ nace_exclusions: ""
 
 # Random seed for reproducibility
 random_state: 42
+
+# Candidate generation
+max_candidates_per_user: 30
+
+# Expected degree heuristic
+max_expected_suppliers: 25
 
 # Degree constraints
 max_suppliers_per_user: 25

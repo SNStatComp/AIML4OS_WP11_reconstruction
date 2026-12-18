@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from pathlib import Path
 import argparse
+from pathlib import Path
 
 import ibis
 import numpy as np
@@ -44,17 +44,25 @@ def estimate_expected_suppliers_per_user(
     df["WAGES"] = pd.to_numeric(df["WAGES"], errors="coerce").fillna(0.0)
 
     df["to_pct"] = df.groupby("sector", group_keys=False)["TO"].apply(_safe_percentile)
-    df["wages_pct"] = df.groupby("sector", group_keys=False)["WAGES"].apply(_safe_percentile)
+    df["wages_pct"] = df.groupby("sector", group_keys=False)["WAGES"].apply(
+        _safe_percentile
+    )
 
     # Heuristic degree target from economic size proxies.
     raw_expected = 1.0 + 8.0 * df["to_pct"] + 4.0 * df["wages_pct"]
-    df["expected_num_suppliers"] = np.clip(np.round(raw_expected), 1, max_expected_suppliers).astype(int)
+    df["expected_num_suppliers"] = np.clip(
+        np.round(raw_expected), 1, max_expected_suppliers
+    ).astype(int)
 
     bins = [-np.inf, 2, 6, 12, np.inf]
     labels = ["S", "M", "L", "XL"]
-    df["size_class"] = pd.cut(df["expected_num_suppliers"], bins=bins, labels=labels).astype(str)
+    df["size_class"] = pd.cut(
+        df["expected_num_suppliers"], bins=bins, labels=labels
+    ).astype(str)
 
-    return pandas_to_table(df[["user_id", "sector", "size_class", "expected_num_suppliers"]])
+    return pandas_to_table(
+        df[["user_id", "sector", "size_class", "expected_num_suppliers"]]
+    )
 
 
 def run_step(
@@ -72,7 +80,9 @@ def run_step(
 
 
 def _parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Step 03 - Estimate expected suppliers per user.")
+    parser = argparse.ArgumentParser(
+        description="Step 03 - Estimate expected suppliers per user."
+    )
     parser.add_argument("--enterprises", default="data-raw/data.parquet")
     parser.add_argument("--output", default="data/expected_suppliers.parquet")
     parser.add_argument("--max-expected-suppliers", type=int, default=25)

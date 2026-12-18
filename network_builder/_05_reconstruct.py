@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from pathlib import Path
 import argparse
+from pathlib import Path
 
 from network_builder._05a_sample_edges import run_step as run_sample_edges
 from network_builder._05b_prune_links import run_step as run_prune_links
@@ -37,14 +37,18 @@ def reconstruct(
 
 
 def _parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Step 05 - Reconstruct edge set from calibrated probabilities.")
+    parser = argparse.ArgumentParser(
+        description="Step 05 - Reconstruct edge set from calibrated probabilities."
+    )
     parser.add_argument("--calibrated", default="data/calibrated_probabilities.parquet")
     parser.add_argument("--expected", default="data/expected_suppliers.parquet")
     parser.add_argument("--sampled", default="data/sampled_edges.parquet")
     parser.add_argument("--output", default="data/reconstructed_network.parquet")
     parser.add_argument("--enterprises", default="data-raw/data.parquet")
     parser.add_argument("--nace-exclusions", default=None)
-    parser.add_argument("--selection-mode", choices=["probabilistic", "topk"], default="probabilistic")
+    parser.add_argument(
+        "--selection-mode", choices=["probabilistic", "topk"], default="probabilistic"
+    )
     parser.add_argument("--random-state", type=int, default=42)
     parser.add_argument("--max-suppliers-per-user", type=int, default=25)
     parser.add_argument("--max-users-per-supplier", type=int, default=500)

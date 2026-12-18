@@ -71,6 +71,26 @@ flowchart TD
 
 ## Run the Pipeline
 
+### Environment setup
+
+This project uses [uv](https://docs.astral.sh/uv/) and a lockfile.
+
+```bash
+uv python install 3.13
+uv sync --locked --group dev
+```
+
+The LightGBM model is an external generated artifact and is not included in the
+repository. Place a scikit-learn-compatible model at
+`models/model_LightGBM.pkl`, or pass `--model /path/to/model.pkl`.
+
+The project currently requires scikit-learn 1.6.1 for serialized-model
+compatibility. Run smoke tests without the external model:
+
+```bash
+uv run pytest -q
+```
+
 Input data is read from `data-raw/`:
 
 - `data-raw/data.parquet` (enterprise properties)
@@ -79,7 +99,7 @@ Input data is read from `data-raw/`:
 Run end-to-end:
 
 ```bash
-python main.py
+uv run python main.py
 ```
 
 ### Reconstruction Modes
@@ -93,10 +113,10 @@ Examples:
 
 ```bash
 # Default probabilistic mode
-python main.py --selection-mode probabilistic
+uv run python main.py --selection-mode probabilistic
 
 # Deterministic baseline
-python main.py --selection-mode topk
+uv run python main.py --selection-mode topk
 ```
 
 ### Optional NACE Exclusions
@@ -115,7 +135,7 @@ Expected columns:
 Run with exclusions:
 
 ```bash
-python main.py \
+uv run python main.py \
 	--selection-mode probabilistic \
 	--nace-exclusions data-raw/nace_exclusions.csv
 ```
@@ -142,7 +162,7 @@ A `Snakefile` is provided for reproducible workflow orchestration. All pipeline 
 Install Snakemake (optional, if not already in your environment):
 
 ```bash
-pip install snakemake
+uv sync --locked --group dev
 ```
 
 ### Running with Snakemake
@@ -150,25 +170,25 @@ pip install snakemake
 Default run (probabilistic mode):
 
 ```bash
-snakemake --cores 1
+uv run snakemake --cores 1
 ```
 
 Run with deterministic top-k baseline:
 
 ```bash
-snakemake --cores 1 --config selection_mode=topk
+uv run snakemake --cores 1 --config selection_mode=topk
 ```
 
 Run with NACE exclusions:
 
 ```bash
-snakemake --cores 1 --config nace_exclusions=data-raw/nace_exclusions.csv
+uv run snakemake --cores 1 --config nace_exclusions=data-raw/nace_exclusions.csv
 ```
 
 Dry-run to visualize DAG:
 
 ```bash
-snakemake -n --cores 1
+uv run snakemake -n --cores 1
 ```
 
 ### Configuration
@@ -182,12 +202,14 @@ snakemake --cores 1 \
 
 Available config keys:
 
-- `python`: Path to Python interpreter (default: `.venv/bin/python`)
+- `python`: Python command used by Snakemake (default: `uv run python`)
 - `data_raw_dir`: Input directory (default: `data-raw`)
 - `data_dir`: Output directory (default: `data`)
 - `model`: Path to LightGBM model (default: `models/model_LightGBM.pkl`)
 - `selection_mode`: Reconstruction mode (default: `probabilistic`; options: `probabilistic`, `topk`)
 - `nace_exclusions`: Path to NACE exclusion file (default: `""` disabled)
 - `random_state`: Random seed (default: `42`)
+- `max_candidates_per_user`: Candidate suppliers sampled per enterprise (default: `30`)
+- `max_expected_suppliers`: Maximum heuristic expected degree (default: `25`)
 - `max_suppliers_per_user`: Max outgoing degree (default: `25`)
 - `max_users_per_supplier`: Max incoming degree (default: `500`)

@@ -12,7 +12,7 @@ def read_parquet_df(path: str | Path) -> pd.DataFrame:
     path = Path(path)
     try:
         return pd.read_parquet(path)
-    except Exception:
+    except (ImportError, OSError, ValueError):
         return duckdb.sql("SELECT * FROM read_parquet(?)", params=[str(path)]).df()
 
 
@@ -21,7 +21,7 @@ def read_parquet_table(path: str | Path) -> ibis.Table:
     path = Path(path)
     try:
         return ibis.read_parquet(str(path))
-    except Exception:
+    except (ImportError, OSError, ValueError):
         return ibis.memtable(read_parquet_df(path))
 
 
@@ -33,7 +33,7 @@ def write_parquet_df(df: pd.DataFrame, path: str | Path) -> None:
     try:
         df.to_parquet(path, index=False)
         return
-    except Exception:
+    except (ImportError, OSError, ValueError):
         pass
 
     con = duckdb.connect()

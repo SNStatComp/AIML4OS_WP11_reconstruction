@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from pathlib import Path
 import argparse
+from pathlib import Path
 
 import ibis
 import numpy as np
@@ -34,18 +34,30 @@ def calibrate_probabilities(
         raise ValueError(f"Expected degree table missing columns: {missing_exp}")
 
     probs = probabilities_df.copy()
-    probs["raw_probability"] = pd.to_numeric(probs["raw_probability"], errors="coerce").fillna(0.0).clip(0.0, 1.0)
+    probs["raw_probability"] = (
+        pd.to_numeric(probs["raw_probability"], errors="coerce")
+        .fillna(0.0)
+        .clip(0.0, 1.0)
+    )
 
     merged = probs.merge(expected_degrees_df[required_exp], on="user_id", how="left")
     merged["expected_num_suppliers"] = pd.to_numeric(
         merged["expected_num_suppliers"], errors="coerce"
     ).fillna(1.0)
 
-    sum_raw = merged.groupby("user_id")["raw_probability"].transform("sum").replace(0.0, np.nan)
+    sum_raw = (
+        merged.groupby("user_id")["raw_probability"]
+        .transform("sum")
+        .replace(0.0, np.nan)
+    )
     scale = (merged["expected_num_suppliers"] / sum_raw).fillna(0.0)
 
-    merged["calibrated_probability"] = (merged["raw_probability"] * scale).clip(0.0, 1.0)
-    return pandas_to_table(merged[["user_id", "supplier_id", "raw_probability", "calibrated_probability"]])
+    merged["calibrated_probability"] = (merged["raw_probability"] * scale).clip(
+        0.0, 1.0
+    )
+    return pandas_to_table(
+        merged[["user_id", "supplier_id", "raw_probability", "calibrated_probability"]]
+    )
 
 
 def run_step(
@@ -61,7 +73,9 @@ def run_step(
 
 
 def _parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Step 04 - Calibrate link probabilities.")
+    parser = argparse.ArgumentParser(
+        description="Step 04 - Calibrate link probabilities."
+    )
     parser.add_argument("--raw-probabilities", default="data/raw_probabilities.parquet")
     parser.add_argument("--expected", default="data/expected_suppliers.parquet")
     parser.add_argument("--output", default="data/calibrated_probabilities.parquet")

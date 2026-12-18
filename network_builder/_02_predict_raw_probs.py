@@ -1,12 +1,11 @@
 from __future__ import annotations
 
-from pathlib import Path
 import argparse
+from pathlib import Path
 
 import ibis
 import joblib
 import lightgbm as lgb
-import pandas as pd
 
 from network_builder.io import (
     pandas_to_table,
@@ -15,23 +14,38 @@ from network_builder.io import (
     write_parquet_table,
 )
 
+DEFAULT_FEATURE_COLUMNS = [
+    "diff_TO",
+    "diff_NPE",
+    "same_sector",
+    "same_region",
+    "diff_WAGES",
+]
 
-DEFAULT_FEATURE_COLUMNS = ["diff_TO", "diff_NPE", "same_sector", "same_region", "diff_WAGES"]
 
-
-def load_lightgbm_model(model_path: str | Path = "models/model_LightGBM.pkl") -> lgb.LGBMClassifier:
+def load_lightgbm_model(
+    model_path: str | Path = "models/model_LightGBM.pkl",
+) -> lgb.LGBMClassifier:
+    model_path = Path(model_path)
+    if not model_path.is_file():
+        raise FileNotFoundError(
+            f"LightGBM model not found: {model_path}. "
+            "Place the trained model at that path or pass --model."
+        )
     return joblib.load(model_path, mmap_mode="r")
 
 
 def _get_feature_columns(model: lgb.LGBMClassifier) -> list[str]:
-    if hasattr(model, "feature_name_") and len(getattr(model, "feature_name_")) > 0:
+    if hasattr(model, "feature_name_") and len(model.feature_name_) > 0:
         return list(model.feature_name_)
-    if hasattr(model, "feature_names_in_") and len(getattr(model, "feature_names_in_")) > 0:
+    if hasattr(model, "feature_names_in_") and len(model.feature_names_in_) > 0:
         return list(model.feature_names_in_)
     return DEFAULT_FEATURE_COLUMNS
 
 
-def predict_raw_probabilities(candidates: ibis.Table, model: lgb.LGBMClassifier) -> ibis.Table:
+def predict_raw_probabilities(
+    candidates: ibis.Table, model: lgb.LGBMClassifier
+) -> ibis.Table:
     candidates_df = table_to_pandas(candidates)
     feature_columns = _get_feature_columns(model)
     scored = candidates_df.copy()
@@ -60,7 +74,9 @@ def run_step(
 
 
 def _parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Step 02 - Predict raw edge probabilities.")
+    parser = argparse.ArgumentParser(
+        description="Step 02 - Predict raw edge probabilities."
+    )
     parser.add_argument("--candidates", default="data/candidates.parquet")
     parser.add_argument("--output", default="data/raw_probabilities.parquet")
     parser.add_argument("--model", default="models/model_LightGBM.pkl")
@@ -69,4 +85,6 @@ def _parse_args() -> argparse.Namespace:
 
 if __name__ == "__main__":
     args = _parse_args()
-    run_step(candidates_path=args.candidates, output_path=args.output, model_path=args.model)
+    run_step(
+        candidates_path=args.candidates, output_path=args.output, model_path=args.model
+    )

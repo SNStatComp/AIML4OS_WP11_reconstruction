@@ -1,13 +1,14 @@
 [project]
 name = "aiml4os-wp11-reconstruction"
 version = "0.1.0"
-description = "Add your description here"
+description = "Reconstruct enterprise supplier networks from candidate pairs and calibrated probabilities"
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
     "ibis-framework[duckdb]>=12.0.0",
     "lightgbm>=4.6.0",
-    "scikit-learn>=1.6.1"
+    "pyyaml>=6.0.2",
+    "scikit-learn==1.6.1"
 ]
 
 [dependency-groups]
@@ -16,6 +17,14 @@ dev = [
     "jupyterlab>=4.5.9",
     "matplotlib>=3.11.0",
     "networkx>=3.6.1",
+    "pytest>=8.4.0",
+    "ruff>=0.12.0",
     "seaborn>=0.13.2",
     "snakemake>=9.23.1",
 ]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+
+[tool.ruff]
+extend-exclude = ["*.ipynb"]

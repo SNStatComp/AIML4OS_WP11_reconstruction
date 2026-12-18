@@ -1,8 +1,8 @@
 from __future__ import annotations
 
-from pathlib import Path
 import argparse
 from collections import defaultdict
+from pathlib import Path
 
 import ibis
 import pandas as pd
@@ -58,16 +58,28 @@ def prune_links(
         required_enterprises = ["id", "NACE"]
         required_exclusions = ["user_nace", "supplier_nace"]
 
-        missing_enterprises = [c for c in required_enterprises if c not in enterprises_df.columns]
-        missing_exclusions = [c for c in required_exclusions if c not in nace_exclusions_df.columns]
+        missing_enterprises = [
+            c for c in required_enterprises if c not in enterprises_df.columns
+        ]
+        missing_exclusions = [
+            c for c in required_exclusions if c not in nace_exclusions_df.columns
+        ]
         if missing_enterprises:
-            raise ValueError(f"Enterprise table missing columns for NACE filtering: {missing_enterprises}")
+            raise ValueError(
+                f"Enterprise table missing columns for NACE filtering: {missing_enterprises}"
+            )
         if missing_exclusions:
-            raise ValueError(f"NACE exclusion table missing columns: {missing_exclusions}")
+            raise ValueError(
+                f"NACE exclusion table missing columns: {missing_exclusions}"
+            )
 
-        nace_map = enterprises_df[required_enterprises].rename(columns={"id": "node_id", "NACE": "nace"})
+        nace_map = enterprises_df[required_enterprises].rename(
+            columns={"id": "node_id", "NACE": "nace"}
+        )
         user_nace = nace_map.rename(columns={"node_id": "user_id", "nace": "user_nace"})
-        supplier_nace = nace_map.rename(columns={"node_id": "supplier_id", "nace": "supplier_nace"})
+        supplier_nace = nace_map.rename(
+            columns={"node_id": "supplier_id", "nace": "supplier_nace"}
+        )
 
         if not nace_exclusions_df.empty:
             edges = edges.merge(user_nace, on="user_id", how="left")
@@ -80,7 +92,9 @@ def prune_links(
                 )
             )
             blocked = edges.apply(
-                lambda r: (str(r["user_nace"]), str(r["supplier_nace"])) in exclusion_pairs,
+                lambda r: (
+                    (str(r["user_nace"]), str(r["supplier_nace"])) in exclusion_pairs
+                ),
                 axis=1,
             )
             edges = edges.loc[~blocked].drop(columns=["user_nace", "supplier_nace"])
@@ -103,7 +117,9 @@ def prune_links(
         kept_rows.append((row.user_id, row.supplier_id, row.selection_probability))
 
     pruned = pd.DataFrame(kept_rows, columns=required)
-    result = pruned.sort_values(["user_id", "selection_probability"], ascending=[True, False]).reset_index(drop=True)
+    result = pruned.sort_values(
+        ["user_id", "selection_probability"], ascending=[True, False]
+    ).reset_index(drop=True)
     return pandas_to_table(result)
 
 
@@ -126,7 +142,9 @@ def run_step(
     if nace_exclusions_path is not None:
         exclusions_candidate = Path(nace_exclusions_path)
         if not exclusions_candidate.exists():
-            raise FileNotFoundError(f"NACE exclusions file not found: {exclusions_candidate}")
+            raise FileNotFoundError(
+                f"NACE exclusions file not found: {exclusions_candidate}"
+            )
         if exclusions_candidate.suffix.lower() in {".csv", ".txt"}:
             nace_exclusions = pandas_to_table(pd.read_csv(exclusions_candidate))
         else:

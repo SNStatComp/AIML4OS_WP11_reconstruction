@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from pathlib import Path
 import argparse
+from pathlib import Path
 
 import ibis
 import numpy as np
@@ -13,7 +13,6 @@ from network_builder.io import (
     table_to_pandas,
     write_parquet_table,
 )
-
 
 FEATURE_COLUMNS = ["diff_TO", "diff_NPE", "same_sector", "same_region", "diff_WAGES"]
 
@@ -89,10 +88,22 @@ def generate_candidates_probabilistic(
         raise ValueError(f"Enterprise table is missing required columns: {missing}")
 
     users = enterprises_df[required].rename(
-        columns={"id": "user_id", "NACE": "user_nace", "NUTS3": "user_nuts3", "TO": "user_to", "WAGES": "user_wages"}
+        columns={
+            "id": "user_id",
+            "NACE": "user_nace",
+            "NUTS3": "user_nuts3",
+            "TO": "user_to",
+            "WAGES": "user_wages",
+        }
     )
     suppliers = enterprises_df[required].rename(
-        columns={"id": "supplier_id", "NACE": "supplier_nace", "NUTS3": "supplier_nuts3", "TO": "supplier_to", "WAGES": "supplier_wages"}
+        columns={
+            "id": "supplier_id",
+            "NACE": "supplier_nace",
+            "NUTS3": "supplier_nuts3",
+            "TO": "supplier_to",
+            "WAGES": "supplier_wages",
+        }
     )
 
     sampled = []
@@ -117,15 +128,23 @@ def generate_candidates_probabilistic(
         sampled.append(block)
 
     if not sampled:
-        return pandas_to_table(pd.DataFrame(columns=["user_id", "supplier_id", *FEATURE_COLUMNS]))
+        return pandas_to_table(
+            pd.DataFrame(columns=["user_id", "supplier_id", *FEATURE_COLUMNS])
+        )
 
     candidates = pd.concat(sampled, ignore_index=True)
     candidates["diff_TO"] = candidates["user_to"] - candidates["supplier_to"]
     candidates["diff_NPE"] = 0.0
-    candidates["same_sector"] = (candidates["user_nace"] == candidates["supplier_nace"]).astype(float)
-    candidates["same_region"] = (candidates["user_nuts3"] == candidates["supplier_nuts3"]).astype(float)
+    candidates["same_sector"] = (
+        candidates["user_nace"] == candidates["supplier_nace"]
+    ).astype(float)
+    candidates["same_region"] = (
+        candidates["user_nuts3"] == candidates["supplier_nuts3"]
+    ).astype(float)
     candidates["diff_WAGES"] = candidates["user_wages"] - candidates["supplier_wages"]
-    result = candidates[["user_id", "supplier_id", *FEATURE_COLUMNS]].drop_duplicates(["user_id", "supplier_id"])
+    result = candidates[["user_id", "supplier_id", *FEATURE_COLUMNS]].drop_duplicates(
+        ["user_id", "supplier_id"]
+    )
     return pandas_to_table(result)
 
 
@@ -171,4 +190,3 @@ if __name__ == "__main__":
         max_candidates_per_user=args.max_candidates_per_user,
         random_state=args.random_state,
     )
-

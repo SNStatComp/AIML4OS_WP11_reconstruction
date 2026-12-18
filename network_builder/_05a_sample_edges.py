@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from pathlib import Path
 import argparse
+from pathlib import Path
 
 import ibis
 import numpy as np
@@ -35,24 +35,32 @@ def sample_edges(
     required_expected = ["user_id", "expected_num_suppliers"]
 
     missing_edges = [c for c in required_edges if c not in calibrated_edges_df.columns]
-    missing_expected = [c for c in required_expected if c not in expected_suppliers_df.columns]
+    missing_expected = [
+        c for c in required_expected if c not in expected_suppliers_df.columns
+    ]
     if missing_edges:
         raise ValueError(f"Calibrated edge table missing columns: {missing_edges}")
     if missing_expected:
         raise ValueError(f"Expected supplier table missing columns: {missing_expected}")
 
     edges = calibrated_edges_df[required_edges].copy()
-    edges["calibrated_probability"] = pd.to_numeric(
-        edges["calibrated_probability"], errors="coerce"
-    ).fillna(0.0).clip(0.0, 1.0)
+    edges["calibrated_probability"] = (
+        pd.to_numeric(edges["calibrated_probability"], errors="coerce")
+        .fillna(0.0)
+        .clip(0.0, 1.0)
+    )
 
     expected = expected_suppliers_df[required_expected].copy()
-    expected["expected_num_suppliers"] = pd.to_numeric(
-        expected["expected_num_suppliers"], errors="coerce"
-    ).fillna(1.0).astype(int)
+    expected["expected_num_suppliers"] = (
+        pd.to_numeric(expected["expected_num_suppliers"], errors="coerce")
+        .fillna(1.0)
+        .astype(int)
+    )
 
     merged = edges.merge(expected, on="user_id", how="left")
-    merged["expected_num_suppliers"] = merged["expected_num_suppliers"].fillna(1).astype(int)
+    merged["expected_num_suppliers"] = (
+        merged["expected_num_suppliers"].fillna(1).astype(int)
+    )
 
     if selection_mode not in {"probabilistic", "topk"}:
         raise ValueError("selection_mode must be one of {'probabilistic', 'topk'}")
@@ -71,7 +79,9 @@ def sample_edges(
 
         if selection_mode == "topk":
             chosen = group.nlargest(n, "calibrated_probability")
-            sampled_parts.append(chosen[["user_id", "supplier_id", "calibrated_probability"]])
+            sampled_parts.append(
+                chosen[["user_id", "supplier_id", "calibrated_probability"]]
+            )
         else:
             weights = group["calibrated_probability"].to_numpy(dtype=float)
             if weights.sum() <= 0:
@@ -79,15 +89,27 @@ def sample_edges(
             else:
                 probs = weights / weights.sum()
 
-            chosen_idx = rng.choice(group.index.to_numpy(), size=n, replace=False, p=probs)
-            sampled_parts.append(group.loc[chosen_idx, ["user_id", "supplier_id", "calibrated_probability"]])
+            chosen_idx = rng.choice(
+                group.index.to_numpy(), size=n, replace=False, p=probs
+            )
+            sampled_parts.append(
+                group.loc[
+                    chosen_idx, ["user_id", "supplier_id", "calibrated_probability"]
+                ]
+            )
 
     if not sampled_parts:
-        return pandas_to_table(pd.DataFrame(columns=["user_id", "supplier_id", "selection_probability"]))
+        return pandas_to_table(
+            pd.DataFrame(columns=["user_id", "supplier_id", "selection_probability"])
+        )
 
     sampled = pd.concat(sampled_parts, ignore_index=True)
-    sampled = sampled.rename(columns={"calibrated_probability": "selection_probability"})
-    result = sampled.sort_values(["user_id", "selection_probability"], ascending=[True, False]).reset_index(drop=True)
+    sampled = sampled.rename(
+        columns={"calibrated_probability": "selection_probability"}
+    )
+    result = sampled.sort_values(
+        ["user_id", "selection_probability"], ascending=[True, False]
+    ).reset_index(drop=True)
     return pandas_to_table(result)
 
 
@@ -115,7 +137,9 @@ def _parse_args() -> argparse.Namespace:
     parser.add_argument("--calibrated", default="data/calibrated_probabilities.parquet")
     parser.add_argument("--expected", default="data/expected_suppliers.parquet")
     parser.add_argument("--output", default="data/sampled_edges.parquet")
-    parser.add_argument("--selection-mode", choices=["probabilistic", "topk"], default="probabilistic")
+    parser.add_argument(
+        "--selection-mode", choices=["probabilistic", "topk"], default="probabilistic"
+    )
     parser.add_argument("--random-state", type=int, default=42)
     return parser.parse_args()
 
